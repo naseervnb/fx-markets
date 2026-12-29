@@ -1,0 +1,27 @@
+services:
+  jenkins:
+    build: ./infra/jenkins
+    container_name: jenkins
+    ports:
+      - "8080:8080"
+    environment:
+      FX_BUCKET: ${FX_BUCKET}
+      AWS_REGION: ap-south-1
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    restart: unless-stopped
+
+  tomcat:
+    build: ./infra/tomcat
+    container_name: tomcat
+    ports:
+      - "8081:8080"
+    environment:
+      FX_BUCKET: ${FX_BUCKET}
+      AWS_REGION: ap-south-1
+    volumes:
+      - ./infra/tomcat/tomcat-users.xml:/usr/local/tomcat/conf/tomcat-users.xml:ro
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:

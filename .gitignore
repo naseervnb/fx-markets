@@ -20,3 +20,7 @@ infra/terraform/crash.log
 infra/terraform/crash.*.log
 infra/terraform/*.tfvars
 !infra/terraform/terraform.tfvars.example
+
+# Python cache
+__pycache__/
+*.pyc
