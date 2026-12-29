@@ -24,3 +24,6 @@ infra/terraform/*.tfvars
 # Python cache
 __pycache__/
 *.pyc
+
+# Maven build output
+target/

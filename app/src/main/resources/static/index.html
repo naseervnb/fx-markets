@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FX Markets v3</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #475569;
+      margin: 0 0 18px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    button, a.btn {
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #0f172a;
+      background: #0f172a;
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    a.btn.secondary {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .meta {
+      font-size: 12px;
+      color: #334155;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+      text-align: left;
+    }
+    th {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .status {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 12px;
+    }
+    .status.error {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>FX Markets v3 &mdash; Reference Rates</h1>
+    <p class="subtitle">Live S3-backed snapshot served from Tomcat 10.1 via IAM instance role.</p>
+
+    <div class="actions">
+      <button type="button" id="refreshBtn">Refresh Rates</button>
+      <a class="btn secondary" href="api/rates/csv">Download CSV</a>
+      <a class="btn secondary" href="api/rates/pdf" target="_blank" rel="noopener">Open PDF Report</a>
+      <a class="btn secondary" href="health" target="_blank" rel="noopener">Health JSON</a>
+    </div>
+
+    <div class="meta" id="metaBox">Loading snapshot metadata...</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Rate Date</th>
+          <th>Currency Pair</th>
+          <th class="num">Rate</th>
+        </tr>
+      </thead>
+      <tbody id="ratesBody"></tbody>
+    </table>
+
+    <div class="status" id="statusMsg"></div>
+  </div>
+
+  <script>
+    async function loadRates() {
+      const statusMsg = document.getElementById('statusMsg');
+      const metaBox = document.getElementById('metaBox');
+      const body = document.getElementById('ratesBody');
+
+      statusMsg.className = 'status';
+      statusMsg.textContent = 'Loading latest rates from S3...';
+
+      try {
+        const res = await fetch('api/rates', { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+        const data = await res.json();
+
+        metaBox.textContent =
+          'Bucket: ' + data.bucket +
+          ' | Source: ' + data.source +
+          ' | Last Modified: ' + data.lastModifiedUtc +
+          ' | CSV SHA-256: ' + data.csvSha256.slice(0, 16) + '...';
+
+        body.textContent = '';
+        for (const row of data.rates) {
+          const tr = document.createElement('tr');
+
+          const tdDate = document.createElement('td');
+          tdDate.textContent = row.date;
+          tr.appendChild(tdDate);
+
+          const tdPair = document.createElement('td');
+          tdPair.textContent = row.base + '/' + row.quote;
+          tr.appendChild(tdPair);
+
+          const tdRate = document.createElement('td');
+          tdRate.className = 'num';
+          tdRate.textContent = String(row.rate);
+          tr.appendChild(tdRate);
+
+          body.appendChild(tr);
+        }
+
+        statusMsg.textContent = 'Loaded ' + data.rates.length + ' currency pairs.';
+      } catch (err) {
+        metaBox.textContent = 'Unable to load snapshot metadata.';
+        body.textContent = '';
+        statusMsg.className = 'status error';
+        statusMsg.textContent = 'Failed to fetch rates: ' + err.message;
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadRates);
+    loadRates();
+  </script>
+</body>
+</html>
